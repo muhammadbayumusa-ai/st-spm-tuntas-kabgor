@@ -911,7 +911,7 @@
 
   <!-- ==================== MODAL: INSPEKTORAT REVIEW ==================== -->
   <div id="modal-verify" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden fade-in max-h-[90vh] flex flex-col">
+    <div class="bg-white rounded-2xl max-w-6xl w-full shadow-2xl border border-slate-200 overflow-hidden fade-in max-h-[92vh] flex flex-col">
       <div class="bg-indigo-900 p-4 text-white flex items-center justify-between shrink-0">
         <div>
           <h3 id="verify-modal-title" class="font-bold text-base">Verifikasi Laporan SPM</h3>
@@ -2941,55 +2941,337 @@
       lucide.createIcons();
     }
 
+    function ensureItemVerif(report) {
+      if (!report.itemVerifications) report.itemVerifications = { capaian: {}, anggaran: {} };
+      if (!report.itemVerifications.capaian) report.itemVerifications.capaian = {};
+      if (!report.itemVerifications.anggaran) report.itemVerifications.anggaran = {};
+      return report.itemVerifications;
+    }
+
+    function verifStatusBadgeClass(st) {
+      if (st === 'sesuai') return 'border-emerald-400 bg-emerald-50 text-emerald-800';
+      if (st === 'revisi') return 'border-rose-400 bg-rose-50 text-rose-800';
+      return 'border-slate-300 bg-white text-slate-700';
+    }
+
+    function getVerifCounts(bidangId) {
+      const { r, det, budgetRows } = getOpdDetailedBreakdown(bidangId);
+      const iv = ensureItemVerif(r);
+      const capKeys = [];
+      if (det && det.services) {
+        det.services.forEach(srv => {
+          if (srv.isDocOnlyMode) {
+            (srv.docsStatus || []).forEach(d => capKeys.push(d.id));
+          } else {
+            capKeys.push(srv.pKey);
+            (srv.mutuRows || []).forEach(m => capKeys.push(m.id));
+          }
+        });
+      }
+      const capSesuai = capKeys.filter(k => (iv.capaian[k] || {}).status === 'sesuai').length;
+      const capRevisi = capKeys.filter(k => (iv.capaian[k] || {}).status === 'revisi').length;
+      const angSesuai = budgetRows.filter(x => (iv.anggaran[x.id] || {}).status === 'sesuai').length;
+      const angRevisi = budgetRows.filter(x => (iv.anggaran[x.id] || {}).status === 'revisi').length;
+      return {
+        capTotal: capKeys.length, capSesuai, capRevisi,
+        angTotal: budgetRows.length, angSesuai, angRevisi
+      };
+    }
+
+    function updateVerifySummaryBadges(bidangId) {
+      const c = getVerifCounts(bidangId);
+      const capEl = document.getElementById('verify-sum-capaian');
+      const angEl = document.getElementById('verify-sum-anggaran');
+      if (capEl) capEl.innerHTML = `Capaian: <strong class="text-emerald-700">${c.capSesuai}/${c.capTotal} sesuai</strong>${c.capRevisi > 0 ? ` • <strong class="text-rose-700">${c.capRevisi} revisi</strong>` : ''}`;
+      if (angEl) angEl.innerHTML = `Anggaran: <strong class="text-emerald-700">${c.angSesuai}/${c.angTotal} sesuai</strong>${c.angRevisi > 0 ? ` • <strong class="text-rose-700">${c.angRevisi} revisi</strong>` : ''}`;
+    }
+
     function openVerifyModal(bidangId) {
       currentVerifyBidangId = bidangId;
       const bidang = getBidangById(bidangId);
-      const report = state.reports2026[bidangId];
-      const comp = computeCompleteness(report, typeof bidang !== 'undefined' && bidang ? bidang.id : (typeof bidangId !== 'undefined' ? bidangId : (currentUser ? currentUser.bidangId : undefined)));
+      const { r, det, budgetRows, totalPagu, totalRealisasi, totalSerapan, probs } = getOpdDetailedBreakdown(bidangId);
+      const iv = ensureItemVerif(r);
+      const comp = computeCompleteness(r, bidangId);
 
-      document.getElementById('verify-modal-title').textContent = `Telaah Laporan TW 4 — ${bidang.name}`;
-      document.getElementById('verify-note-input').value = report.verificationNote || '';
+      document.getElementById('verify-modal-title').textContent = `Verifikasi Per Indikator & Sub Kegiatan — ${bidang.name}`;
+      document.getElementById('verify-note-input').value = r.verificationNote || '';
 
-      const serapan = (Number(report.paguAnggaran) > 0 && report.realisasiAnggaran !== '')
-        ? ((Number(report.realisasiAnggaran) / Number(report.paguAnggaran)) * 100).toFixed(2) + '%'
-        : '—';
-
-      document.getElementById('verify-modal-body').innerHTML = `
-        <div class="flex items-center justify-between bg-slate-50 rounded-xl p-3 border border-slate-200">
-          <span class="text-xs font-semibold text-slate-600">Persentase Keterisian: <strong class="text-indigo-700">${comp.pct}%</strong></span>
-          ${getVerificationBadgeHtml(report.verificationStatus)}
-        </div>
-        <div class="space-y-3">
-          <div class="border border-slate-200 rounded-xl p-3">
-            <div class="text-xs font-bold text-blue-800 mb-1">1. Capaian SPM TW 4</div>
-            <div class="text-lg font-extrabold text-slate-900">${report.capaianTw4 !== null && report.capaianTw4 !== '' ? Number(report.capaianTw4).toFixed(2) + '%' : 'Belum Diinput'}</div>
-            <p class="text-xs text-slate-600 mt-1">Dokumen Data Dukung / Form Indikator terunggah: <strong>${Object.keys(report.indicatorFiles || {}).length} file</strong>.</p>
-          </div>
-          <div class="border border-slate-200 rounded-xl p-3">
-            <div class="text-xs font-bold text-emerald-800 mb-1">2. Anggaran &amp; Realisasi</div>
-            <div class="grid grid-cols-3 gap-2 text-xs">
-              <div><span class="text-slate-500 block">Pagu</span><strong>${formatRupiah(report.paguAnggaran)}</strong></div>
-              <div><span class="text-slate-500 block">Realisasi</span><strong>${formatRupiah(report.realisasiAnggaran)}</strong></div>
-              <div><span class="text-slate-500 block">Serapan</span><strong class="text-emerald-700">${serapan}</strong></div>
+      let capHtml = `
+        <div class="border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+            <div>
+              <div class="text-xs font-extrabold text-blue-900 uppercase tracking-wide">1. Verifikasi Capaian SPM TW 4 (Per Indikator)</div>
+              <div class="text-[11px] text-slate-500">Indeks Total Saat Ini: <strong>${r.capaianTw4 !== null && r.capaianTw4 !== '' ? Number(r.capaianTw4).toFixed(2) + '%' : 'Belum Diinput'}</strong></div>
             </div>
-            ${report.catatanAnggaran ? `<p class="text-xs text-slate-600 mt-1.5">${report.catatanAnggaran}</p>` : ''}
-          </div>
-          <div class="border border-slate-200 rounded-xl p-3">
-            <div class="text-xs font-bold text-amber-800 mb-1">3. Daftar Permasalahan &amp; Tindak Lanjut</div>
-            ${(report.permasalahanList && report.permasalahanList.length > 0)
-              ? report.permasalahanList.map((p, i) => `<div class="text-xs border-t border-slate-100 pt-1.5 mt-1.5 first:border-0 first:pt-0 first:mt-0"><strong>${i+1}. [${p.layanan || 'Umum'}]</strong> ${p.uraian || '-'}${p.solusi ? `<div class="text-slate-500 mt-0.5">Tindak lanjut: ${p.solusi}</div>` : ''}</div>`).join('')
-              : `<p class="text-xs text-slate-500">Belum ada permasalahan yang diinput.</p>`
+            <button type="button" id="btn-verify-all-cap" class="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-lg cursor-pointer transition">
+              <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
+              Tandai Semua Sesuai
+            </button>
+          </div>`;
+
+      if (det && det.services && det.services.length > 0) {
+        capHtml += det.services.map(srv => {
+          const modeLabel = srv.conditional
+            ? (srv.conditional.options ? ((srv.conditional.options.find(o => o.value === srv.activeMode) || {}).label || srv.activeMode) : srv.activeMode)
+            : null;
+          const mkVerifCtrl = (type, key) => {
+            const rec = iv[type][key] || { status: 'belum', note: '' };
+            return `
+              <div class="flex flex-col gap-1 min-w-[165px]">
+                <select data-vtype="${type}" data-vkey="${key}" class="verif-item-select w-full rounded-md border px-2 py-1 text-[10px] font-bold focus:outline-none ${verifStatusBadgeClass(rec.status)}">
+                  <option value="belum" ${rec.status === 'belum' ? 'selected' : ''}>Belum Diperiksa</option>
+                  <option value="sesuai" ${rec.status === 'sesuai' ? 'selected' : ''}>Sesuai</option>
+                  <option value="revisi" ${rec.status === 'revisi' ? 'selected' : ''}>Perlu Revisi</option>
+                </select>
+                <input type="text" data-vtype="${type}" data-vkey="${key}" value="${(rec.note || '').replace(/"/g, '&quot;')}" placeholder="Catatan..." class="verif-item-note w-full rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10px] focus:outline-none focus:ring-1 focus:ring-indigo-400" />
+              </div>`;
+          };
+
+          let bodyTbl = '';
+          if (srv.isDocOnlyMode) {
+            bodyTbl = `<table class="w-full text-[11px] text-left border border-slate-200 mt-1.5">
+              <thead class="bg-slate-50 text-slate-600">
+                <tr>
+                  <th class="px-2 py-1.5">Dokumen Form Tahapan</th>
+                  <th class="px-2 py-1.5">Status File</th>
+                  <th class="px-2 py-1.5 text-right">Capaian</th>
+                  <th class="px-2 py-1.5 w-44">Verifikasi Inspektorat</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${(srv.docsStatus || []).map(d => `
+                  <tr>
+                    <td class="px-2 py-1.5">${d.group ? `<span class="text-[9px] font-bold text-slate-500 block">${d.group}</span>` : ''}${d.label}</td>
+                    <td class="px-2 py-1.5">${d.file ? `<span class="text-emerald-700 font-semibold">${d.file.name}</span>${d.file.fileUrl ? ` • <a href="${d.file.fileUrl}" target="_blank" rel="noopener noreferrer" class="underline text-blue-700">Buka</a>` : ''}` : '<span class="text-rose-600">Belum</span>'}</td>
+                    <td class="px-2 py-1.5 text-right tabular-nums font-semibold">${d.file ? '100%' : '0%'}</td>
+                    <td class="px-2 py-1.5">${mkVerifCtrl('capaian', d.id)}</td>
+                  </tr>`).join('')}
+              </tbody></table>`;
+          } else {
+            let lastGrp = null;
+            const mutuRowsHtml = (srv.mutuRows || []).map(m => {
+              let gRow = '';
+              if (m.group && m.group !== lastGrp) {
+                lastGrp = m.group;
+                gRow = `<tr class="bg-emerald-50/70"><td colspan="6" class="px-2 py-1 text-[10px] font-bold text-emerald-900">${m.group}</td></tr>`;
+              }
+              const fNote = m.file ? `<div class="text-[10px] text-emerald-700">File: <strong>${m.file.name}</strong>${m.file.fileUrl ? ` • <a href="${m.file.fileUrl}" target="_blank" rel="noopener noreferrer" class="underline text-blue-700">Drive</a>` : ''}</div>` : (m.requiresUpload ? '<div class="text-[10px] text-rose-600">Data dukung belum diunggah</div>' : '');
+              return gRow + `<tr>
+                <td class="px-2 py-1.5 text-slate-800">${m.label}${fNote}</td>
+                <td class="px-2 py-1.5 text-center whitespace-nowrap text-slate-600">${m.satuan || '-'}</td>
+                <td class="px-2 py-1.5 text-right tabular-nums">${fmtNum(m.target)}</td>
+                <td class="px-2 py-1.5 text-right tabular-nums font-semibold">${m.val !== '' ? fmtNum(m.val) : '0'}</td>
+                <td class="px-2 py-1.5 text-right tabular-nums font-bold">${Number(m.pct || 0).toFixed(1)}%</td>
+                <td class="px-2 py-1.5">${mkVerifCtrl('capaian', m.id)}</td>
+              </tr>`;
+            }).join('');
+
+            bodyTbl = `
+              ${srv.skFile ? `<div class="text-[10px] bg-blue-50 border border-blue-200 rounded px-2 py-1 mt-1 text-blue-900"><strong>SK Bencana:</strong> ${srv.skFile.name}${srv.skFile.fileUrl ? ` • <a href="${srv.skFile.fileUrl}" target="_blank" rel="noopener noreferrer" class="underline font-semibold">Lihat di Drive</a>` : ''}</div>` : ''}
+              <div class="overflow-x-auto mt-1.5">
+                <table class="w-full text-[11px] text-left border border-slate-200">
+                  <thead class="bg-slate-50 text-slate-600">
+                    <tr>
+                      <th class="px-2 py-1.5">Indikator Kinerja</th>
+                      <th class="px-2 py-1.5 text-center">Satuan</th>
+                      <th class="px-2 py-1.5 text-right">Target</th>
+                      <th class="px-2 py-1.5 text-right">Terlayani</th>
+                      <th class="px-2 py-1.5 text-right">%</th>
+                      <th class="px-2 py-1.5 w-44">Verifikasi Inspektorat</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    <tr class="bg-blue-50/70"><td colspan="6" class="px-2 py-1 font-bold text-[10px] text-blue-900">Penerima Layanan Dasar (80%)</td></tr>
+                    <tr>
+                      <td class="px-2 py-1.5 font-medium text-slate-900">${srv.penerima ? srv.penerima.label : 'Jumlah Yang Harus Dilayani'}</td>
+                      <td class="px-2 py-1.5 text-center whitespace-nowrap text-slate-600">${srv.penerima ? srv.penerima.satuan : '-'}</td>
+                      <td class="px-2 py-1.5 text-right tabular-nums">${fmtNum(srv.pTarget)}</td>
+                      <td class="px-2 py-1.5 text-right tabular-nums font-semibold">${srv.pVal !== '' ? fmtNum(srv.pVal) : '0'}</td>
+                      <td class="px-2 py-1.5 text-right tabular-nums font-bold text-blue-800">${Number(srv.pPct || 0).toFixed(1)}%</td>
+                      <td class="px-2 py-1.5">${mkVerifCtrl('capaian', srv.pKey)}</td>
+                    </tr>
+                    <tr class="bg-emerald-50/70"><td colspan="6" class="px-2 py-1 font-bold text-[10px] text-emerald-900">Mutu Layanan Dasar (20%)</td></tr>
+                    ${mutuRowsHtml || '<tr><td colspan="6" class="px-2 py-1.5 italic text-slate-500">Tidak ada sub-indikator mutu.</td></tr>'}
+                  </tbody>
+                </table>
+              </div>`;
+          }
+
+          return `<div class="border border-slate-200 rounded-lg p-2.5 bg-white">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-xs font-extrabold text-slate-900">${srv.no}. ${srv.name || '-'}</div>
+                ${modeLabel ? `<div class="text-[10px] font-semibold text-indigo-700">${modeLabel}</div>` : ''}
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-900 tabular-nums shrink-0">${Number(srv.serviceTotal || 0).toFixed(2)}%</span>
+            </div>
+            ${bodyTbl}
+          </div>`;
+        }).join('');
+      } else {
+        capHtml += `<p class="text-xs text-slate-500 italic">Belum ada skema indikator detail.</p>`;
+      }
+      capHtml += `</div>`;
+
+      const mkAngRows = (searchTerm = '') => {
+        const q = searchTerm.toLowerCase().trim();
+        let lp = '';
+        let lk = '';
+        return budgetRows
+          .filter(it => !q || it.name.toLowerCase().includes(q) || it.kodeSub.toLowerCase().includes(q) || it.kegiatan.toLowerCase().includes(q))
+          .map(it => {
+            let hdr = '';
+            if (it.program && it.program !== lp) {
+              lp = it.program; lk = '';
+              hdr += `<tr class="bg-slate-800 text-white font-bold text-[10px]"><td colspan="6" class="px-2 py-1">${it.program}</td></tr>`;
             }
-          </div>
-          <div class="border border-slate-200 rounded-xl p-3">
-            <div class="text-xs font-bold text-indigo-800 mb-1">4. Dokumen Form Tahapan SPM</div>
-            ${report.formTahapanFile
-              ? `<div class="text-xs text-emerald-700 font-semibold flex items-center gap-1.5 flex-wrap"><i data-lucide="file-check" class="w-4 h-4"></i><span>${report.formTahapanFile.name} (${report.formTahapanFile.sizeKb} KB — ${report.formTahapanFile.uploadedAt})</span>${report.formTahapanFile.fileUrl ? `<a href="${report.formTahapanFile.fileUrl}" target="_blank" rel="noopener noreferrer" class="ml-1 underline text-indigo-700 hover:text-indigo-900 font-bold">Buka di Google Drive</a>` : ''}</div>`
-              : '<div class="text-xs text-rose-600">Belum mengunggah Form Tahapan SPM.</div>'
+            if (it.kegiatan && it.kegiatan !== lk) {
+              lk = it.kegiatan;
+              hdr += `<tr class="bg-emerald-50 text-emerald-900 font-semibold text-[10px]"><td colspan="6" class="px-2 py-1">Kegiatan: ${it.kegiatan}</td></tr>`;
             }
+            const rec = iv.anggaran[it.id] || { status: 'belum', note: '' };
+            return hdr + `<tr>
+              <td class="px-2 py-1.5 font-mono text-[10px] text-slate-600 whitespace-nowrap">${it.kodeSub}</td>
+              <td class="px-2 py-1.5 text-slate-900">${it.name}${it.isCustom ? ' <span class="text-[9px] px-1 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">Tambahan</span>' : ''}</td>
+              <td class="px-2 py-1.5 text-right tabular-nums whitespace-nowrap">${formatRupiah(it.pagu)}</td>
+              <td class="px-2 py-1.5 text-right tabular-nums whitespace-nowrap font-semibold">${formatRupiah(it.realisasi)}</td>
+              <td class="px-2 py-1.5 text-right tabular-nums font-bold">${it.pct.toFixed(1)}%</td>
+              <td class="px-2 py-1.5 min-w-[165px]">
+                <select data-vtype="anggaran" data-vkey="${it.id}" class="verif-item-select w-full rounded-md border px-2 py-1 text-[10px] font-bold focus:outline-none ${verifStatusBadgeClass(rec.status)}">
+                  <option value="belum" ${rec.status === 'belum' ? 'selected' : ''}>Belum Diperiksa</option>
+                  <option value="sesuai" ${rec.status === 'sesuai' ? 'selected' : ''}>Sesuai</option>
+                  <option value="revisi" ${rec.status === 'revisi' ? 'selected' : ''}>Perlu Revisi</option>
+                </select>
+                <input type="text" data-vtype="anggaran" data-vkey="${it.id}" value="${(rec.note || '').replace(/"/g, '&quot;')}" placeholder="Catatan..." class="verif-item-note w-full mt-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10px] focus:outline-none focus:ring-1 focus:ring-indigo-400" />
+              </td>
+            </tr>`;
+          }).join('') || '<tr><td colspan="6" class="px-3 py-4 text-center text-slate-500 italic">Tidak ada sub kegiatan cocok dengan pencarian.</td></tr>';
+      };
+
+      const angHtml = `
+        <div class="border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+            <div>
+              <div class="text-xs font-extrabold text-emerald-900 uppercase tracking-wide">2. Verifikasi Anggaran &amp; Realisasi (Per Sub Kegiatan — ${budgetRows.length})</div>
+              <div class="text-[11px] text-slate-600">Pagu: <strong>${formatRupiah(totalPagu)}</strong> • Realisasi: <strong>${formatRupiah(totalRealisasi)}</strong> • Serapan: <strong class="text-emerald-700">${totalPagu > 0 ? totalSerapan.toFixed(2) + '%' : '—'}</strong></div>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="verify-ang-search" type="search" placeholder="Cari sub kegiatan..." class="rounded-lg border border-slate-300 px-2.5 py-1 text-[11px] focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+              <button type="button" id="btn-verify-all-ang" class="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-lg cursor-pointer transition shrink-0">
+                <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
+                Semua Sesuai
+              </button>
+            </div>
           </div>
+          <div class="overflow-x-auto max-h-80 overflow-y-auto border border-slate-200 rounded-lg">
+            <table class="w-full text-[11px] text-left">
+              <thead class="bg-slate-100 text-slate-700 sticky top-0 z-10">
+                <tr>
+                  <th class="px-2 py-1.5">Kode</th>
+                  <th class="px-2 py-1.5">Sub Kegiatan</th>
+                  <th class="px-2 py-1.5 text-right">Pagu</th>
+                  <th class="px-2 py-1.5 text-right">Realisasi</th>
+                  <th class="px-2 py-1.5 text-right">%</th>
+                  <th class="px-2 py-1.5 w-44">Verifikasi Inspektorat</th>
+                </tr>
+              </thead>
+              <tbody id="verify-ang-tbody" class="divide-y divide-slate-100">${mkAngRows('')}</tbody>
+            </table>
+          </div>
+        </div>`;
+
+      const probHtml = `
+        <div class="border border-slate-200 rounded-xl p-3.5">
+          <div class="text-xs font-extrabold text-amber-800 uppercase tracking-wide mb-1.5">3. Daftar Permasalahan &amp; Tindak Lanjut (${probs.length} Item)</div>
+          ${probs.length > 0
+            ? probs.map((p, i) => `<div class="text-xs border-t border-slate-100 pt-1.5 mt-1.5 first:border-0 first:pt-0 first:mt-0"><strong>${i+1}. [${p.layanan || 'Umum'}]</strong> ${p.uraian || '-'}${p.solusi ? `<div class="text-slate-500 mt-0.5">Tindak lanjut: ${p.solusi}</div>` : ''}</div>`).join('')
+            : `<p class="text-xs text-slate-500 italic">Belum ada permasalahan yang diinput.</p>`}
+        </div>`;
+
+      const fileHtml = `
+        <div class="border border-slate-200 rounded-xl p-3.5">
+          <div class="text-xs font-extrabold text-indigo-800 uppercase tracking-wide mb-1.5">4. Dokumen Form Tahapan SPM</div>
+          ${r.formTahapanFile
+            ? `<div class="text-xs text-emerald-700 font-semibold flex items-center gap-1.5 flex-wrap"><i data-lucide="file-check" class="w-4 h-4"></i><span>${r.formTahapanFile.name} (${r.formTahapanFile.sizeKb} KB — ${r.formTahapanFile.uploadedAt})</span>${r.formTahapanFile.fileUrl ? `<a href="${r.formTahapanFile.fileUrl}" target="_blank" rel="noopener noreferrer" class="ml-1 underline text-indigo-700 hover:text-indigo-900 font-bold">Buka di Google Drive</a>` : ''}</div>`
+            : '<div class="text-xs text-rose-600">Belum mengunggah Form Tahapan SPM.</div>'}
+        </div>`;
+
+      const bodyEl = document.getElementById('verify-modal-body');
+      bodyEl.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 rounded-xl p-3 border border-slate-200 text-xs">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="font-semibold text-slate-600">Keterisian: <strong class="text-indigo-700">${comp.pct}%</strong></span>
+            <span id="verify-sum-capaian" class="text-slate-600"></span>
+            <span id="verify-sum-anggaran" class="text-slate-600"></span>
+          </div>
+          ${getVerificationBadgeHtml(r.verificationStatus)}
         </div>
-      `;
+        <div class="space-y-3">${capHtml}${angHtml}${probHtml}${fileHtml}</div>`;
+
+      const bindItemControls = () => {
+        bodyEl.querySelectorAll('.verif-item-select').forEach(sel => {
+          sel.addEventListener('change', () => {
+            const { vtype, vkey } = sel.dataset;
+            if (!iv[vtype][vkey]) iv[vtype][vkey] = { status: 'belum', note: '' };
+            iv[vtype][vkey].status = sel.value;
+            sel.className = `verif-item-select w-full rounded-md border px-2 py-1 text-[10px] font-bold focus:outline-none ${verifStatusBadgeClass(sel.value)}`;
+            updateVerifySummaryBadges(bidangId);
+            saveState(`Verifikasi item ${vtype} ${bidang.name}`);
+          });
+        });
+        bodyEl.querySelectorAll('.verif-item-note').forEach(inp => {
+          inp.addEventListener('input', () => {
+            const { vtype, vkey } = inp.dataset;
+            if (!iv[vtype][vkey]) iv[vtype][vkey] = { status: 'belum', note: '' };
+            iv[vtype][vkey].note = inp.value;
+            saveState(`Catatan verifikasi ${vtype} ${bidang.name}`);
+          });
+        });
+      };
+
+      bindItemControls();
+      updateVerifySummaryBadges(bidangId);
+
+      const angSearch = document.getElementById('verify-ang-search');
+      if (angSearch) {
+        angSearch.addEventListener('input', () => {
+          document.getElementById('verify-ang-tbody').innerHTML = mkAngRows(angSearch.value);
+          bindItemControls();
+        });
+      }
+
+      const btnAllCap = document.getElementById('btn-verify-all-cap');
+      if (btnAllCap) {
+        btnAllCap.addEventListener('click', () => {
+          bodyEl.querySelectorAll('.verif-item-select[data-vtype="capaian"]').forEach(sel => {
+            const k = sel.dataset.vkey;
+            if (!iv.capaian[k]) iv.capaian[k] = { status: 'sesuai', note: '' };
+            else iv.capaian[k].status = 'sesuai';
+            sel.value = 'sesuai';
+            sel.className = `verif-item-select w-full rounded-md border px-2 py-1 text-[10px] font-bold focus:outline-none ${verifStatusBadgeClass('sesuai')}`;
+          });
+          updateVerifySummaryBadges(bidangId);
+          saveState(`Verifikasi semua indikator capaian ${bidang.name} sesuai`);
+          showToast('Seluruh indikator capaian ditandai Sesuai.', 'success');
+        });
+      }
+
+      const btnAllAng = document.getElementById('btn-verify-all-ang');
+      if (btnAllAng) {
+        btnAllAng.addEventListener('click', () => {
+          budgetRows.forEach(it => {
+            if (!iv.anggaran[it.id]) iv.anggaran[it.id] = { status: 'sesuai', note: '' };
+            else iv.anggaran[it.id].status = 'sesuai';
+          });
+          bodyEl.querySelectorAll('.verif-item-select[data-vtype="anggaran"]').forEach(sel => {
+            sel.value = 'sesuai';
+            sel.className = `verif-item-select w-full rounded-md border px-2 py-1 text-[10px] font-bold focus:outline-none ${verifStatusBadgeClass('sesuai')}`;
+          });
+          updateVerifySummaryBadges(bidangId);
+          saveState(`Verifikasi semua sub kegiatan anggaran ${bidang.name} sesuai`);
+          showToast('Seluruh sub kegiatan anggaran ditandai Sesuai.', 'success');
+        });
+      }
 
       document.getElementById('modal-verify').classList.remove('hidden');
       lucide.createIcons();
@@ -3030,6 +3312,7 @@
         const pagu = Number(entry.pagu) || 0;
         const real = Number(entry.realisasi) || 0;
         budgetRows.push({
+          id: item.id,
           isCustom: false,
           program: item.program || '',
           kegiatan: item.kegiatan || '',
@@ -3048,6 +3331,7 @@
         const pagu = Number(c.pagu) || 0;
         const real = Number(c.realisasi) || 0;
         budgetRows.push({
+          id: c.id || `custom_${c.kodeSub || c.name}`,
           isCustom: true,
           program: 'PROGRAM, KEGIATAN & SUB KEGIATAN TAMBAHAN OPD',
           kegiatan: '',
@@ -3377,6 +3661,14 @@
       const { r, det, budgetRows, totalPagu, totalRealisasi, totalSisa, totalSerapan, probs } = getOpdDetailedBreakdown(bidangId);
       const comp = computeCompleteness(r, bidangId);
 
+      const ivPrint = (r.itemVerifications || { capaian: {}, anggaran: {} });
+      const fmtVerifCell = (type, key) => {
+        const rec = (ivPrint[type] && ivPrint[type][key]) ? ivPrint[type][key] : null;
+        if (!rec || rec.status === 'belum') return '<span style="color:#64748b;">Belum</span>';
+        const lbl = rec.status === 'sesuai' ? '<strong style="color:#047857;">Sesuai</strong>' : '<strong style="color:#b91c1c;">Revisi</strong>';
+        return lbl + (rec.note ? `<div style="font-size:6.8pt;color:#334155;">${rec.note}</div>` : '');
+      };
+
       let sHtml = `
         <h3 style="font-size:11.5pt;font-weight:800;color:#0f2b52;margin:6px 0 4px;">Bidang Urusan: ${b.name}</h3>
         <div style="font-size:8.8pt;color:#334155;margin-bottom:8px;">
@@ -3398,12 +3690,13 @@
 
           if (srv.isDocOnlyMode) {
             sHtml += `<table class="print-table">
-              <thead><tr><th>Dokumen Form Tahapan Penerapan SPM</th><th style="width:28%;">Status Berkas</th><th style="text-align:right;width:11%;">Capaian</th></tr></thead>
+              <thead><tr><th>Dokumen Form Tahapan Penerapan SPM</th><th style="width:25%;">Status Berkas</th><th style="text-align:right;width:9%;">Capaian</th><th style="width:14%;">Verifikasi</th></tr></thead>
               <tbody>${(srv.docsStatus || []).map(d => `
                 <tr>
                   <td>${d.group ? `<strong>[${d.group}]</strong> ` : ''}${d.label}</td>
                   <td>${d.file ? `${d.file.name} (${d.file.sizeKb || 0} KB)` : 'Belum diunggah'}</td>
                   <td style="text-align:right;font-weight:700;">${d.file ? '100.00%' : '0.00%'}</td>
+                  <td style="font-size:7.5pt;">${fmtVerifCell('capaian', d.id)}</td>
                 </tr>`).join('')}
               </tbody></table>`;
           } else {
@@ -3412,7 +3705,7 @@
               let grpRow = '';
               if (m.group && m.group !== lastGrp) {
                 lastGrp = m.group;
-                grpRow = `<tr><td colspan="6" style="background:#ecfdf5 !important;font-weight:700;font-size:8pt;">${m.group}</td></tr>`;
+                grpRow = `<tr><td colspan="7" style="background:#ecfdf5 !important;font-weight:700;font-size:8pt;">${m.group}</td></tr>`;
               }
               const fileNote = m.file ? `<div style="font-size:7.5pt;color:#047857;">Lampiran: ${m.file.name}</div>` : (m.requiresUpload ? `<div style="font-size:7.5pt;color:#b91c1c;">Data Dukung Wajib: Belum diunggah</div>` : '');
               return grpRow + `<tr>
@@ -3422,6 +3715,7 @@
                 <td style="text-align:right;font-weight:700;">${m.val !== '' ? fmtNum(m.val) : '0'}</td>
                 <td style="text-align:right;">${fmtNum(m.belum)}</td>
                 <td style="text-align:right;font-weight:700;">${Number(m.pct || 0).toFixed(2)}%</td>
+                <td style="font-size:7.2pt;">${fmtVerifCell('capaian', m.id)}</td>
               </tr>`;
             }).join('');
 
@@ -3430,9 +3724,9 @@
             }
 
             sHtml += `<table class="print-table">
-              <thead><tr><th>Indikator / Layanan</th><th style="text-align:center;width:11%;">Satuan</th><th style="text-align:right;width:10%;">Target</th><th style="text-align:right;width:10%;">Terlayani</th><th style="text-align:right;width:10%;">Belum</th><th style="text-align:right;width:10%;">%</th></tr></thead>
+              <thead><tr><th>Indikator / Layanan</th><th style="text-align:center;width:10%;">Satuan</th><th style="text-align:right;width:9%;">Target</th><th style="text-align:right;width:9%;">Terlayani</th><th style="text-align:right;width:9%;">Belum</th><th style="text-align:right;width:8%;">%</th><th style="width:13%;">Verifikasi</th></tr></thead>
               <tbody>
-                <tr><td colspan="6" style="background:#eff6ff !important;font-weight:700;font-size:8pt;">Penerima Layanan Dasar (Bobot 80%)</td></tr>
+                <tr><td colspan="7" style="background:#eff6ff !important;font-weight:700;font-size:8pt;">Penerima Layanan Dasar (Bobot 80%)</td></tr>
                 <tr>
                   <td><strong>${srv.penerima ? srv.penerima.label : 'Jumlah Yang Harus Dilayani'}</strong></td>
                   <td style="text-align:center;">${srv.penerima ? srv.penerima.satuan : '-'}</td>
@@ -3440,10 +3734,11 @@
                   <td style="text-align:right;font-weight:700;">${srv.pVal !== '' ? fmtNum(srv.pVal) : '0'}</td>
                   <td style="text-align:right;">${fmtNum(srv.pBelum)}</td>
                   <td style="text-align:right;font-weight:700;">${Number(srv.pPct || 0).toFixed(2)}%</td>
+                  <td style="font-size:7.2pt;">${fmtVerifCell('capaian', srv.pKey)}</td>
                 </tr>
-                <tr><td colspan="6" style="background:#ecfdf5 !important;font-weight:700;font-size:8pt;">Mutu Layanan Dasar (Bobot 20%)</td></tr>
-                ${mutuPrint || '<tr><td colspan="6" style="font-style:italic;color:#64748b;">Tidak ada sub-indikator mutu tambahan.</td></tr>'}
-                <tr><td colspan="6" style="background:#f1f5f9 !important;font-weight:700;font-size:8pt;">Skor Penerima (80%): ${Number(srv.pWeighted || 0).toFixed(2)}% &nbsp;|&nbsp; Rata-rata Mutu: ${Number(srv.mutuAvgPct || 0).toFixed(2)}% &nbsp;|&nbsp; Skor Mutu (20%): ${Number(srv.mutuWeighted || 0).toFixed(2)}% &nbsp;|&nbsp; Indeks Layanan: ${Number(srv.serviceTotal || 0).toFixed(2)}%</td></tr>
+                <tr><td colspan="7" style="background:#ecfdf5 !important;font-weight:700;font-size:8pt;">Mutu Layanan Dasar (Bobot 20%)</td></tr>
+                ${mutuPrint || '<tr><td colspan="7" style="font-style:italic;color:#64748b;">Tidak ada sub-indikator mutu tambahan.</td></tr>'}
+                <tr><td colspan="7" style="background:#f1f5f9 !important;font-weight:700;font-size:8pt;">Skor Penerima (80%): ${Number(srv.pWeighted || 0).toFixed(2)}% &nbsp;|&nbsp; Rata-rata Mutu: ${Number(srv.mutuAvgPct || 0).toFixed(2)}% &nbsp;|&nbsp; Skor Mutu (20%): ${Number(srv.mutuWeighted || 0).toFixed(2)}% &nbsp;|&nbsp; Indeks Layanan: ${Number(srv.serviceTotal || 0).toFixed(2)}%</td></tr>
               </tbody></table>`;
           }
         });
@@ -3462,24 +3757,25 @@
           if (it.program && it.program !== lp) {
             lp = it.program;
             lk = '';
-            h += `<tr><td colspan="7" style="background:#1e293b !important;color:#fff !important;font-weight:700;font-size:7.8pt;-webkit-print-color-adjust:exact;print-color-adjust:exact;">${it.program}</td></tr>`;
+            h += `<tr><td colspan="8" style="background:#1e293b !important;color:#fff !important;font-weight:700;font-size:7.8pt;-webkit-print-color-adjust:exact;print-color-adjust:exact;">${it.program}</td></tr>`;
           }
           if (it.kegiatan && it.kegiatan !== lk) {
             lk = it.kegiatan;
-            h += `<tr><td colspan="7" style="background:#ecfdf5 !important;color:#065f46 !important;font-weight:700;font-size:7.8pt;-webkit-print-color-adjust:exact;print-color-adjust:exact;">Kegiatan: ${it.kegiatan}</td></tr>`;
+            h += `<tr><td colspan="8" style="background:#ecfdf5 !important;color:#065f46 !important;font-weight:700;font-size:7.8pt;-webkit-print-color-adjust:exact;print-color-adjust:exact;">Kegiatan: ${it.kegiatan}</td></tr>`;
           }
           return h + `<tr>
-            <td style="font-family:monospace;font-size:7.5pt;white-space:nowrap;">${it.kodeSub}</td>
-            <td style="font-size:8pt;">${it.name}${it.isCustom ? ' (Tambahan)' : ''}</td>
-            <td style="text-align:center;font-size:7.8pt;">${it.satuan}</td>
-            <td style="text-align:right;font-size:7.8pt;white-space:nowrap;">${formatRupiah(it.pagu)}</td>
-            <td style="text-align:right;font-size:7.8pt;white-space:nowrap;">${formatRupiah(it.realisasi)}</td>
-            <td style="text-align:right;font-size:7.8pt;white-space:nowrap;">${formatRupiah(it.sisa)}</td>
-            <td style="text-align:right;font-size:7.8pt;font-weight:700;">${it.pct.toFixed(1)}%</td>
+            <td style="font-family:monospace;font-size:7.2pt;white-space:nowrap;">${it.kodeSub}</td>
+            <td style="font-size:7.8pt;">${it.name}${it.isCustom ? ' (Tambahan)' : ''}</td>
+            <td style="text-align:center;font-size:7.4pt;">${it.satuan}</td>
+            <td style="text-align:right;font-size:7.4pt;white-space:nowrap;">${formatRupiah(it.pagu)}</td>
+            <td style="text-align:right;font-size:7.4pt;white-space:nowrap;">${formatRupiah(it.realisasi)}</td>
+            <td style="text-align:right;font-size:7.4pt;white-space:nowrap;">${formatRupiah(it.sisa)}</td>
+            <td style="text-align:right;font-size:7.4pt;font-weight:700;">${it.pct.toFixed(1)}%</td>
+            <td style="font-size:7pt;">${fmtVerifCell('anggaran', it.id)}</td>
           </tr>`;
         }).join('');
         sHtml += `<table class="print-table">
-          <thead><tr><th style="width:14%;">Kode</th><th>Sub Kegiatan</th><th style="text-align:center;width:8%;">Satuan</th><th style="text-align:right;width:13%;">Pagu</th><th style="text-align:right;width:13%;">Realisasi</th><th style="text-align:right;width:13%;">Sisa</th><th style="text-align:right;width:7%;">%</th></tr></thead>
+          <thead><tr><th style="width:13%;">Kode</th><th>Sub Kegiatan</th><th style="text-align:center;width:7%;">Satuan</th><th style="text-align:right;width:11%;">Pagu</th><th style="text-align:right;width:11%;">Realisasi</th><th style="text-align:right;width:11%;">Sisa</th><th style="text-align:right;width:6%;">%</th><th style="width:11%;">Verifikasi</th></tr></thead>
           <tbody>${bRowsPrint}
             <tr style="font-weight:800;background:#e2e8f0 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;">
               <td colspan="3" style="text-align:right;">TOTAL KESELURUHAN</td>
@@ -3487,6 +3783,7 @@
               <td style="text-align:right;white-space:nowrap;">${formatRupiah(totalRealisasi)}</td>
               <td style="text-align:right;white-space:nowrap;">${formatRupiah(totalSisa)}</td>
               <td style="text-align:right;">${totalPagu > 0 ? totalSerapan.toFixed(1) + '%' : '0%'}</td>
+              <td>—</td>
             </tr>
           </tbody>
         </table>`;
