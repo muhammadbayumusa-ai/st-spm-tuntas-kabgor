@@ -2072,6 +2072,18 @@
       lucide.createIcons();
     }
 
+    function getOpdVerifInlineBadge(report, type, key) {
+      const iv = report && report.itemVerifications && report.itemVerifications[type];
+      const rec = iv ? iv[key] : null;
+      if (!rec || rec.status === 'belum') {
+        return `<div class="mt-1"><span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold">Belum Diverifikasi Inspektorat</span></div>`;
+      }
+      if (rec.status === 'sesuai') {
+        return `<div class="mt-1 flex flex-wrap items-center gap-1.5"><span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-bold">✓ Terverifikasi (Sesuai)</span>${rec.note ? `<span class="text-[10px] text-emerald-800 italic">Catatan: ${rec.note}</span>` : ''}</div>`;
+      }
+      return `<div class="mt-1 flex flex-wrap items-center gap-1.5"><span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-200 text-[10px] font-bold">⚠ Perlu Revisi</span>${rec.note ? `<span class="text-[10px] text-rose-700 font-medium">Catatan: ${rec.note}</span>` : ''}</div>`;
+    }
+
     function renderDetailedCapaian(bidangId) {
       const report = state.reports2026[bidangId];
       const calc = computeDetailedCapaian(bidangId, report);
@@ -2137,7 +2149,7 @@
             }
             return grpRow + `
               <tr class="border-t border-emerald-200/80">
-                <td class="px-3 py-2.5 spm-cell-locked border-r border-emerald-200 text-slate-900 font-medium">${d.label}</td>
+                <td class="px-3 py-2.5 spm-cell-locked border-r border-emerald-200 text-slate-900 font-medium">${d.label}${getOpdVerifInlineBadge(report, 'capaian', d.id)}</td>
                 <td class="p-2 spm-cell-input border-r border-emerald-200 min-w-[220px]">
                   <div class="flex items-center justify-between gap-2">
                     <div class="text-[11px] truncate ${d.file ? 'text-emerald-800 font-semibold' : 'text-slate-400 italic'}">
@@ -2210,7 +2222,7 @@
 
             return groupRow + `
               <tr class="border-t border-emerald-200/80">
-                <td class="px-3 py-2 spm-cell-locked border-r border-emerald-200 text-slate-900">${m.label}</td>
+                <td class="px-3 py-2 spm-cell-locked border-r border-emerald-200 text-slate-900">${m.label}${getOpdVerifInlineBadge(report, 'capaian', m.id)}</td>
                 <td class="px-2.5 py-2 spm-cell-locked border-r border-emerald-200 text-center whitespace-nowrap">${m.satuan}</td>
                 <td class="p-1.5 spm-cell-input border-r border-emerald-200">
                   <input
@@ -2257,7 +2269,7 @@
                   <td class="px-2.5 py-2 text-right tabular-nums border-t border-emerald-300" data-tbl-p80="${srv.no}">${srv.pWeighted.toFixed(2)}%</td>
                 </tr>
                 <tr class="border-t border-emerald-200">
-                  <td class="px-3 py-2 spm-cell-locked border-r border-emerald-200 font-bold">${srv.penerima ? srv.penerima.label : 'A. JUMLAH YANG HARUS DILAYANI :'}</td>
+                  <td class="px-3 py-2 spm-cell-locked border-r border-emerald-200 font-bold">${srv.penerima ? srv.penerima.label : 'A. JUMLAH YANG HARUS DILAYANI :'}${getOpdVerifInlineBadge(report, 'capaian', srv.pKey)}</td>
                   <td class="px-2.5 py-2 spm-cell-locked border-r border-emerald-200 text-center">${srv.penerima ? srv.penerima.satuan : 'Orang'}</td>
                   <td class="p-1.5 spm-cell-input border-r border-emerald-200">
                     <input
@@ -2490,7 +2502,7 @@
 
         rowsHtml.push(`
           <tr class="hover:bg-slate-50/70">
-            <td class="px-3 py-2 spm-cell-locked border-r border-emerald-200 text-slate-900 font-medium">${item.name}</td>
+            <td class="px-3 py-2 spm-cell-locked border-r border-emerald-200 text-slate-900 font-medium">${item.name}${getOpdVerifInlineBadge(report, 'anggaran', item.id)}</td>
             <td class="px-2.5 py-2 spm-cell-locked border-r border-emerald-200 whitespace-nowrap">${item.satuan}</td>
             <td class="px-2.5 py-2 spm-cell-locked border-r border-emerald-200 font-mono text-[11px] whitespace-nowrap">${item.kodeSub}</td>
             <td class="p-1.5 spm-cell-input border-r border-emerald-200">
@@ -2518,6 +2530,7 @@
                   <span class="font-semibold text-slate-900">${c.name}</span>
                   <button type="button" data-del-custom="${c.id}" class="btn-del-custom text-rose-600 hover:text-rose-800 text-[10px] font-bold shrink-0 cursor-pointer">Hapus</button>
                 </div>
+                ${getOpdVerifInlineBadge(report, 'anggaran', c.id)}
               </td>
               <td class="px-2.5 py-2 spm-cell-locked border-r border-emerald-200 whitespace-nowrap">${c.satuan || 'Paket'}</td>
               <td class="px-2.5 py-2 spm-cell-locked border-r border-emerald-200 font-mono text-[11px]">${c.kodeSub || '-'}</td>
