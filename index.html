@@ -218,6 +218,23 @@
     <!-- ==================== VIEW 1: PUBLIC / PENONTON ==================== -->
     <section id="view-public" class="space-y-6 fade-in">
 
+      <!-- Public Action Bar: Create PDF -->
+      <div class="bg-white rounded-2xl px-5 py-4 border border-slate-200/80 card-shadow flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 text-blue-700"></i>
+            Dashboard Publik Capaian SPM Kabupaten Gorontalo
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Pantau capaian tahunan, progres triwulan 2026, keterisian OPD, dan simpan informasi pilihan Anda dalam bentuk PDF.
+          </p>
+        </div>
+        <button type="button" id="btn-public-open-pdf" class="inline-flex items-center justify-center gap-2 bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-extrabold px-4 py-2.5 rounded-xl shadow-sm transition cursor-pointer shrink-0">
+          <i data-lucide="file-down" class="w-4 h-4"></i>
+          Create PDF
+        </button>
+      </div>
+
       <!-- KPI Summary Cards -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white rounded-2xl p-5 border border-slate-200/80 card-shadow">
@@ -1011,6 +1028,95 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: CREATE PDF PUBLIK ==================== -->
+  <div id="modal-public-pdf" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden fade-in flex flex-col max-h-[90vh]">
+      <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 px-5 py-4 text-white flex items-center justify-between gap-3">
+        <div>
+          <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
+            <i data-lucide="file-text" class="w-4 h-4 text-amber-400"></i>
+            Create PDF — Laporan Publik ST: SPM TUNTAS
+          </h3>
+          <p class="text-[11px] text-slate-300 mt-0.5">Pilih informasi yang ingin Anda simpan ke dalam dokumen PDF.</p>
+        </div>
+        <button type="button" id="btn-close-public-pdf" class="p-1.5 rounded-lg hover:bg-white/15 cursor-pointer text-slate-200" aria-label="Tutup">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+          <span class="font-bold text-slate-700 uppercase tracking-wide text-[11px]">Pilih Bagian Informasi</span>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btn-public-pdf-select-all" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 font-semibold cursor-pointer">Pilih Semua</button>
+            <button type="button" id="btn-public-pdf-clear-all" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer">Kosongkan</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:border-blue-300 hover:bg-blue-50/40 cursor-pointer transition">
+            <input type="checkbox" id="pub-pdf-kpi" checked class="mt-0.5 w-4 h-4 rounded accent-blue-700 shrink-0" />
+            <span>
+              <strong class="text-slate-900 block">Ringkasan KPI Utama</strong>
+              <span class="text-slate-500 text-[11px]">Capaian 2025, progres TW 3, 2026 TW 4, dan keterisian.</span>
+            </span>
+          </label>
+          <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:border-blue-300 hover:bg-blue-50/40 cursor-pointer transition">
+            <input type="checkbox" id="pub-pdf-main-chart" checked class="mt-0.5 w-4 h-4 rounded accent-blue-700 shrink-0" />
+            <span>
+              <strong class="text-slate-900 block">Grafik Capaian SPM</strong>
+              <span class="text-slate-500 text-[11px]">Sesuai jenis grafik, tahun &amp; bidang yang sedang dipilih.</span>
+            </span>
+          </label>
+          <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:border-blue-300 hover:bg-blue-50/40 cursor-pointer transition">
+            <input type="checkbox" id="pub-pdf-annual-table" checked class="mt-0.5 w-4 h-4 rounded accent-blue-700 shrink-0" />
+            <span>
+              <strong class="text-slate-900 block">Rekap Capaian Tahunan</strong>
+              <span class="text-slate-500 text-[11px]">Tabel lengkap 2021–2026+ per bidang urusan.</span>
+            </span>
+          </label>
+          <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:border-blue-300 hover:bg-blue-50/40 cursor-pointer transition">
+            <input type="checkbox" id="pub-pdf-quarterly" checked class="mt-0.5 w-4 h-4 rounded accent-blue-700 shrink-0" />
+            <span>
+              <strong class="text-slate-900 block">Progres Triwulan 2026</strong>
+              <span class="text-slate-500 text-[11px]">Grafik &amp; tabel capaian TW 1 s.d. TW 4.</span>
+            </span>
+          </label>
+          <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:border-blue-300 hover:bg-blue-50/40 cursor-pointer transition sm:col-span-2">
+            <input type="checkbox" id="pub-pdf-completeness" checked class="mt-0.5 w-4 h-4 rounded accent-blue-700 shrink-0" />
+            <span>
+              <strong class="text-slate-900 block">Monitoring Keterisian Laporan TW 4 (6 Bidang Urusan)</strong>
+              <span class="text-slate-500 text-[11px]">Persentase keterisian Capaian, Anggaran, Permasalahan, Upload Form Tahapan &amp; status verifikasi.</span>
+            </span>
+          </label>
+        </div>
+
+        <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/70 space-y-2.5">
+          <label class="flex items-center justify-between gap-2 cursor-pointer">
+            <span class="flex items-center gap-2">
+              <input type="checkbox" id="pub-pdf-opd-detail" class="w-4 h-4 rounded accent-indigo-700 shrink-0" />
+              <strong class="text-slate-900">Sertakan Lampiran Rincian Lengkap Inputan OPD (TW 4)</strong>
+            </span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800">Opsional</span>
+          </label>
+          <p class="text-[11px] text-slate-500 pl-6">Mencakup rincian per indikator capaian, sub kegiatan anggaran &amp; realisasi, permasalahan, dokumen, dan status verifikasi.</p>
+          <div id="pub-pdf-bidang-list" class="pl-6 grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1 opacity-50 pointer-events-none transition"></div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <span class="text-[11px] text-slate-500">Tips: Pilih tujuan <strong>Save as PDF / Simpan sebagai PDF</strong> pada dialog cetak.</span>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-cancel-public-pdf" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 cursor-pointer">Batal</button>
+          <button type="button" id="btn-public-pdf-generate" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold text-slate-950 bg-amber-400 hover:bg-amber-300 shadow-sm cursor-pointer transition">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            Buat &amp; Simpan PDF
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: ADMIN DETAIL HASIL INPUTAN OPD -->
   <div id="modal-admin-opd-detail" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-4xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
@@ -1166,6 +1272,9 @@
 
     let syncDebounceTimer = null;
     let isSyncInFlight = false;
+    let hasPendingLocalSave = false;
+    let pendingSaveSummary = '';
+    let queuedCloudPush = null;
 
     function setSyncStatus(mode, titleMsg) {
       const dot = document.getElementById('sync-status-dot');
@@ -1210,6 +1319,15 @@
 
     async function syncFromCloud(showNotification = false) {
       if (!APPS_SCRIPT_URL) return;
+      // Jangan timpa perubahan lokal yang sedang menunggu disimpan ke Google Sheets
+      if (hasPendingLocalSave) {
+        if (showNotification) {
+          await flushSaveToCloud(pendingSaveSummary || 'Sinkronisasi perubahan lokal ST: SPM TUNTAS');
+          showToast('Perubahan lokal berhasil disimpan ke Google Sheets.', 'success');
+        }
+        return;
+      }
+      if (isSyncInFlight) return;
       setSyncStatus('syncing', 'Mengambil data terbaru dari Google Sheets SPM TUNTAS...');
       try {
         const resp = await fetch(`${APPS_SCRIPT_URL}?t=${Date.now()}`, {
@@ -1218,6 +1336,7 @@
         });
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         const json = await resp.json();
+        if (hasPendingLocalSave || isSyncInFlight) return;
         if (json && json.status === 'ok') {
           if (json.hasData && json.data && json.data.annualRecords && json.data.reports2026) {
             state = json.data;
@@ -1247,9 +1366,22 @@
     }
 
     async function pushStateToCloud(summary) {
-      if (!APPS_SCRIPT_URL) return;
+      if (!APPS_SCRIPT_URL) return false;
+      clearTimeout(syncDebounceTimer);
+      syncDebounceTimer = null;
+      const effectiveSummary = summary || pendingSaveSummary || 'Pembaruan data ST: SPM TUNTAS';
+      if (isSyncInFlight) {
+        // Antrikan penyimpanan terbaru agar urutan POST selalu menjaga state paling akhir
+        queuedCloudPush = effectiveSummary;
+        hasPendingLocalSave = true;
+        pendingSaveSummary = effectiveSummary;
+        return true;
+      }
       isSyncInFlight = true;
+      hasPendingLocalSave = false;
+      pendingSaveSummary = '';
       setSyncStatus('syncing', 'Menyimpan perubahan ke Google Sheets SPM TUNTAS...');
+      let ok = false;
       try {
         const actor = currentUser
           ? { username: currentUser.username, role: currentUser.role, label: currentUser.label || currentUser.name || currentUser.username }
@@ -1262,30 +1394,53 @@
             action: 'save_state',
             state,
             actor,
-            summary: summary || 'Pembaruan data ST: SPM TUNTAS'
+            summary: effectiveSummary
           })
         });
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         const json = await resp.json();
         if (json && json.status === 'ok') {
-          setSyncStatus('synced', `Tersimpan ke Google Sheets (${json.syncedAt || new Date().toLocaleTimeString('id-ID')})`);
+          ok = true;
+          if (!queuedCloudPush && !hasPendingLocalSave) {
+            setSyncStatus('synced', `Tersimpan ke Google Sheets (${json.syncedAt || new Date().toLocaleTimeString('id-ID')})`);
+          }
         } else {
           throw new Error((json && json.message) || 'Gagal menyimpan');
         }
       } catch (err) {
+        hasPendingLocalSave = true;
+        pendingSaveSummary = effectiveSummary;
         setSyncStatus('error', `Tersimpan lokal saja (${err.message})`);
       } finally {
         isSyncInFlight = false;
+        if (queuedCloudPush) {
+          const nextSummary = queuedCloudPush;
+          queuedCloudPush = null;
+          pushStateToCloud(nextSummary);
+        }
       }
+      return ok;
+    }
+
+    function flushSaveToCloud(summary = 'Pembaruan data ST: SPM TUNTAS') {
+      saveStateLocalOnly();
+      if (!APPS_SCRIPT_URL) return Promise.resolve(false);
+      clearTimeout(syncDebounceTimer);
+      syncDebounceTimer = null;
+      hasPendingLocalSave = true;
+      pendingSaveSummary = summary;
+      return pushStateToCloud(summary);
     }
 
     function saveState(summary = 'Pembaruan data ST: SPM TUNTAS', skipCloud = false) {
       saveStateLocalOnly();
       if (skipCloud || !APPS_SCRIPT_URL) return;
+      hasPendingLocalSave = true;
+      pendingSaveSummary = summary;
       clearTimeout(syncDebounceTimer);
       syncDebounceTimer = setTimeout(() => {
         pushStateToCloud(summary);
-      }, 600);
+      }, 450);
     }
 
     function uploadFileToDrive(file, bidangLabel, onComplete) {
@@ -1674,6 +1829,9 @@
       if (viewName === 'inspektorat') renderInspektoratView();
       if (viewName === 'admin') renderAdminView();
       lucide.createIcons();
+      if (APPS_SCRIPT_URL && !hasPendingLocalSave && !isSyncInFlight) {
+        syncFromCloud(false);
+      }
     }
 
     function populatePublicFilters() {
@@ -3225,19 +3383,28 @@
         bodyEl.querySelectorAll('.verif-item-select').forEach(sel => {
           sel.addEventListener('change', () => {
             const { vtype, vkey } = sel.dataset;
-            if (!iv[vtype][vkey]) iv[vtype][vkey] = { status: 'belum', note: '' };
-            iv[vtype][vkey].status = sel.value;
+            const liveReport = state.reports2026[bidangId];
+            const liveIv = ensureItemVerif(liveReport);
+            if (!liveIv[vtype][vkey]) liveIv[vtype][vkey] = { status: 'belum', note: '' };
+            liveIv[vtype][vkey].status = sel.value;
             sel.className = `verif-item-select w-full rounded-md border px-2 py-1 text-[10px] font-bold focus:outline-none ${verifStatusBadgeClass(sel.value)}`;
             updateVerifySummaryBadges(bidangId);
-            saveState(`Verifikasi item ${vtype} ${bidang.name}`);
+            flushSaveToCloud(`Verifikasi item ${vtype} ${bidang.name}`);
           });
         });
         bodyEl.querySelectorAll('.verif-item-note').forEach(inp => {
           inp.addEventListener('input', () => {
             const { vtype, vkey } = inp.dataset;
-            if (!iv[vtype][vkey]) iv[vtype][vkey] = { status: 'belum', note: '' };
-            iv[vtype][vkey].note = inp.value;
+            const liveReport = state.reports2026[bidangId];
+            const liveIv = ensureItemVerif(liveReport);
+            if (!liveIv[vtype][vkey]) liveIv[vtype][vkey] = { status: 'belum', note: '' };
+            liveIv[vtype][vkey].note = inp.value;
             saveState(`Catatan verifikasi ${vtype} ${bidang.name}`);
+          });
+          inp.addEventListener('blur', () => {
+            if (hasPendingLocalSave) {
+              flushSaveToCloud(`Catatan verifikasi ${inp.dataset.vtype} ${bidang.name}`);
+            }
           });
         });
       };
@@ -3256,15 +3423,16 @@
       const btnAllCap = document.getElementById('btn-verify-all-cap');
       if (btnAllCap) {
         btnAllCap.addEventListener('click', () => {
+          const liveIv = ensureItemVerif(state.reports2026[bidangId]);
           bodyEl.querySelectorAll('.verif-item-select[data-vtype="capaian"]').forEach(sel => {
             const k = sel.dataset.vkey;
-            if (!iv.capaian[k]) iv.capaian[k] = { status: 'sesuai', note: '' };
-            else iv.capaian[k].status = 'sesuai';
+            if (!liveIv.capaian[k]) liveIv.capaian[k] = { status: 'sesuai', note: '' };
+            else liveIv.capaian[k].status = 'sesuai';
             sel.value = 'sesuai';
             sel.className = `verif-item-select w-full rounded-md border px-2 py-1 text-[10px] font-bold focus:outline-none ${verifStatusBadgeClass('sesuai')}`;
           });
           updateVerifySummaryBadges(bidangId);
-          saveState(`Verifikasi semua indikator capaian ${bidang.name} sesuai`);
+          flushSaveToCloud(`Verifikasi semua indikator capaian ${bidang.name} sesuai`);
           showToast('Seluruh indikator capaian ditandai Sesuai.', 'success');
         });
       }
@@ -3272,16 +3440,17 @@
       const btnAllAng = document.getElementById('btn-verify-all-ang');
       if (btnAllAng) {
         btnAllAng.addEventListener('click', () => {
+          const liveIv = ensureItemVerif(state.reports2026[bidangId]);
           budgetRows.forEach(it => {
-            if (!iv.anggaran[it.id]) iv.anggaran[it.id] = { status: 'sesuai', note: '' };
-            else iv.anggaran[it.id].status = 'sesuai';
+            if (!liveIv.anggaran[it.id]) liveIv.anggaran[it.id] = { status: 'sesuai', note: '' };
+            else liveIv.anggaran[it.id].status = 'sesuai';
           });
           bodyEl.querySelectorAll('.verif-item-select[data-vtype="anggaran"]').forEach(sel => {
             sel.value = 'sesuai';
             sel.className = `verif-item-select w-full rounded-md border px-2 py-1 text-[10px] font-bold focus:outline-none ${verifStatusBadgeClass('sesuai')}`;
           });
           updateVerifySummaryBadges(bidangId);
-          saveState(`Verifikasi semua sub kegiatan anggaran ${bidang.name} sesuai`);
+          flushSaveToCloud(`Verifikasi semua sub kegiatan anggaran ${bidang.name} sesuai`);
           showToast('Seluruh sub kegiatan anggaran ditandai Sesuai.', 'success');
         });
       }
@@ -3292,15 +3461,16 @@
 
     function submitVerification(status) {
       if (!currentVerifyBidangId) return;
+      const bidang = getBidangById(currentVerifyBidangId);
       const report = state.reports2026[currentVerifyBidangId];
       report.verificationStatus = status;
       report.verificationNote = document.getElementById('verify-note-input').value.trim() ||
         (status === 'terverifikasi' ? 'Laporan lengkap dan sesuai ketentuan SPM.' : 'Mohon lengkapi kembali data dan bukti dukung Form Tahapan SPM.');
       report.verifiedAt = new Date().toLocaleString('id-ID');
-      saveState();
+      flushSaveToCloud(`Verifikasi ${status === 'terverifikasi' ? 'Terverifikasi' : 'Perlu Revisi'} — ${bidang ? bidang.name : currentVerifyBidangId}`);
       document.getElementById('modal-verify').classList.add('hidden');
       renderInspektoratView();
-      showToast(status === 'terverifikasi' ? 'Laporan berhasil disetujui (Terverifikasi).' : 'Laporan dikembalikan ke OPD untuk revisi.', status === 'terverifikasi' ? 'success' : 'info');
+      showToast(status === 'terverifikasi' ? 'Laporan disetujui & sedang disinkronkan ke Google Sheets.' : 'Laporan dikembalikan untuk revisi & sedang disinkronkan ke Google Sheets.', status === 'terverifikasi' ? 'success' : 'info');
     }
 
     // =========================================================================
@@ -3871,6 +4041,187 @@
       triggerPrintHtml(fullHtml);
     }
 
+    function openPublicPdfModal() {
+      const listEl = document.getElementById('pub-pdf-bidang-list');
+      if (listEl) {
+        listEl.innerHTML = BIDANG_LIST.map(b => `
+          <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200 cursor-pointer hover:border-indigo-300">
+            <input type="checkbox" class="pub-pdf-bidang-cb w-3.5 h-3.5 rounded accent-indigo-700" value="${b.id}" checked />
+            <span class="text-[11px] font-semibold text-slate-800">${b.name}</span>
+          </label>
+        `).join('');
+      }
+      document.getElementById('modal-public-pdf').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function togglePublicPdfBidangList() {
+      const checked = document.getElementById('pub-pdf-opd-detail').checked;
+      const listEl = document.getElementById('pub-pdf-bidang-list');
+      if (!listEl) return;
+      listEl.classList.toggle('opacity-50', !checked);
+      listEl.classList.toggle('pointer-events-none', !checked);
+    }
+
+    function generatePublicPdf() {
+      const incKpi = document.getElementById('pub-pdf-kpi').checked;
+      const incMainChart = document.getElementById('pub-pdf-main-chart').checked;
+      const incAnnual = document.getElementById('pub-pdf-annual-table').checked;
+      const incQuarterly = document.getElementById('pub-pdf-quarterly').checked;
+      const incComp = document.getElementById('pub-pdf-completeness').checked;
+      const incOpd = document.getElementById('pub-pdf-opd-detail').checked;
+      const selectedBidangIds = incOpd
+        ? [...document.querySelectorAll('.pub-pdf-bidang-cb:checked')].map(el => el.value)
+        : [];
+
+      if (!incKpi && !incMainChart && !incAnnual && !incQuarterly && !incComp && selectedBidangIds.length === 0) {
+        showToast('Pilih minimal satu bagian informasi untuk dibuat PDF.', 'error');
+        return;
+      }
+
+      const auto2026 = compute2026Auto();
+      const compScores = BIDANG_LIST.map(b => computeCompleteness(state.reports2026[b.id] || {}, b.id).pct);
+      const overallComp = Math.round(compScores.reduce((a, b) => a + b, 0) / BIDANG_LIST.length);
+      const verifiedCount = BIDANG_LIST.filter(b => (state.reports2026[b.id] || {}).verificationStatus === 'terverifikasi').length;
+
+      let html = buildPrintHeader('Laporan Informasi Publik — Standar Pelayanan Minimal (SPM) Kabupaten Gorontalo');
+
+      if (incKpi) {
+        const kpi2026Txt = auto2026.total !== null ? `${auto2026.total.toFixed(2)}%` : 'Menunggu Input';
+        const kpi2026Sub = auto2026.total !== null
+          ? (auto2026.isComplete ? 'Final 6/6 bidang urusan' : `Sementara (${auto2026.filledCount}/6 bidang)`)
+          : 'Menunggu input TW 4 OPD';
+        html += `<div class="print-section-title">Ringkasan KPI Capaian SPM Terkini</div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px;">
+            <div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;background:#f8fafc !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;">
+              <div style="font-size:7pt;font-weight:700;color:#475569;text-transform:uppercase;">Capaian Final 2025</div>
+              <div style="font-size:15pt;font-weight:800;color:#0f172a;">93.94%</div>
+              <div style="font-size:7pt;color:#047857;">+24.76 poin vs 2024 (69.18%)</div>
+            </div>
+            <div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;background:#f8fafc !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;">
+              <div style="font-size:7pt;font-weight:700;color:#475569;text-transform:uppercase;">Progres TW 3 (2026)</div>
+              <div style="font-size:15pt;font-weight:800;color:#0f172a;">71.02%</div>
+              <div style="font-size:7pt;color:#475569;">TW 1: 39.89% • TW 2: 50.56%</div>
+            </div>
+            <div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;background:#f8fafc !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;">
+              <div style="font-size:7pt;font-weight:700;color:#475569;text-transform:uppercase;">Capaian 2026 (TW 4)</div>
+              <div style="font-size:15pt;font-weight:800;color:#0f172a;">${kpi2026Txt}</div>
+              <div style="font-size:7pt;color:#475569;">${kpi2026Sub}</div>
+            </div>
+            <div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;background:#f8fafc !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;">
+              <div style="font-size:7pt;font-weight:700;color:#475569;text-transform:uppercase;">Keterisian TW 4</div>
+              <div style="font-size:15pt;font-weight:800;color:#3730a3;">${overallComp}%</div>
+              <div style="font-size:7pt;color:#475569;">${verifiedCount} dari 6 OPD terverifikasi</div>
+            </div>
+          </div>`;
+      }
+
+      if (incMainChart) {
+        const chartSummary = (document.getElementById('chart-active-summary') || {}).textContent || '';
+        const chartImg = mainChartInstance ? mainChartInstance.toBase64Image('image/png', 1) : '';
+        html += `<div class="print-section-title">Visualisasi Grafik Capaian SPM${chartSummary ? ` — ${chartSummary}` : ''}</div>`;
+        if (chartImg) {
+          html += `<div style="border:1px solid #e2e8f0;border-radius:8px;padding:10px;text-align:center;margin-bottom:8px;background:#fff;">
+            <img src="${chartImg}" alt="Grafik Capaian SPM" style="max-width:100%;max-height:290px;height:auto;margin:0 auto;" />
+          </div>`;
+        } else {
+          html += `<p style="font-size:8.5pt;color:#64748b;">Grafik belum tersedia.</p>`;
+        }
+      }
+
+      if (incAnnual) {
+        const years = getAllYears();
+        const thYears = years.map(y => `<th style="text-align:right;">${y}${y === 2026 ? '*' : ''}</th>`).join('');
+        const rowTotal = `<tr style="background:#eff6ff !important;font-weight:800;-webkit-print-color-adjust:exact;print-color-adjust:exact;">
+          <td>TOTAL KAB. GORONTALO</td>
+          ${years.map(y => {
+            const v = getAnnualValue(y, 'total');
+            return `<td style="text-align:right;white-space:nowrap;">${v !== null ? Number(v).toFixed(2) + '%' : '—'}</td>`;
+          }).join('')}
+        </tr>`;
+        const rowsBidang = BIDANG_LIST.map(b => `<tr>
+          <td><strong>${b.name}</strong></td>
+          ${years.map(y => {
+            const v = getAnnualValue(y, b.id);
+            return `<td style="text-align:right;white-space:nowrap;">${v !== null ? Number(v).toFixed(2) + '%' : '—'}</td>`;
+          }).join('')}
+        </tr>`).join('');
+        html += `<div class="print-section-title">Rekapitulasi Capaian Tahunan Per Bidang Urusan (%)</div>
+          <table class="print-table">
+            <thead><tr><th>Bidang Urusan</th>${thYears}</tr></thead>
+            <tbody>${rowTotal}${rowsBidang}</tbody>
+          </table>
+          <p style="font-size:7pt;color:#64748b;margin:-2px 0 8px;">* Nilai Tahun 2026 terhubung otomatis dari inputan Triwulan 4 OPD.</p>`;
+      }
+
+      if (incQuarterly) {
+        const qImg = quarterlyChartInstance ? quarterlyChartInstance.toBase64Image('image/png', 1) : '';
+        const qTotal = state.quarterly2026.total;
+        const qRows = `<tr style="background:#eff6ff !important;font-weight:800;-webkit-print-color-adjust:exact;print-color-adjust:exact;">
+          <td>TOTAL KAB. GORONTALO</td>
+          <td style="text-align:right;">${qTotal.tw1.toFixed(2)}%</td>
+          <td style="text-align:right;">${qTotal.tw2.toFixed(2)}%</td>
+          <td style="text-align:right;">${qTotal.tw3.toFixed(2)}%</td>
+          <td style="text-align:right;">${auto2026.total !== null ? auto2026.total.toFixed(2) + '%' : '—'}</td>
+        </tr>` + BIDANG_LIST.map(b => {
+          const q = state.quarterly2026.bidang[b.id];
+          const tw4 = auto2026.byBidang[b.id];
+          return `<tr>
+            <td><strong>${b.name}</strong></td>
+            <td style="text-align:right;">${q.tw1.toFixed(2)}%</td>
+            <td style="text-align:right;">${q.tw2.toFixed(2)}%</td>
+            <td style="text-align:right;">${q.tw3.toFixed(2)}%</td>
+            <td style="text-align:right;font-weight:700;">${tw4 !== null && tw4 !== undefined ? Number(tw4).toFixed(2) + '%' : '—'}</td>
+          </tr>`;
+        }).join('');
+
+        html += `<div class="print-section-title">Progres Capaian Per Triwulan Tahun 2026</div>`;
+        if (qImg) {
+          html += `<div style="border:1px solid #e2e8f0;border-radius:8px;padding:8px;text-align:center;margin-bottom:8px;background:#fff;">
+            <img src="${qImg}" alt="Grafik Triwulan 2026" style="max-width:85%;max-height:220px;height:auto;margin:0 auto;" />
+          </div>`;
+        }
+        html += `<table class="print-table">
+          <thead><tr><th>Bidang Urusan</th><th style="text-align:right;">TW 1</th><th style="text-align:right;">TW 2</th><th style="text-align:right;">TW 3</th><th style="text-align:right;">TW 4 (2026)</th></tr></thead>
+          <tbody>${qRows}</tbody>
+        </table>`;
+      }
+
+      if (incComp) {
+        const compRows = BIDANG_LIST.map(b => {
+          const r = state.reports2026[b.id] || {};
+          const c = computeCompleteness(r, b.id);
+          const vLabel = (r.verificationStatus || 'belum_diinput').replace(/_/g, ' ').toUpperCase();
+          return `<tr>
+            <td><strong>${b.name}</strong></td>
+            <td style="text-align:center;">${c.capaian ? '✓' : '✗'}</td>
+            <td style="text-align:center;">${c.anggaran ? '✓' : '✗'}</td>
+            <td style="text-align:center;">${c.permasalahan ? '✓' : '✗'}</td>
+            <td style="text-align:center;">${c.tahapan ? '✓' : '✗'}</td>
+            <td style="text-align:center;font-weight:800;">${c.pct}%</td>
+            <td style="font-size:7.5pt;">${vLabel}</td>
+          </tr>`;
+        }).join('');
+        html += `<div class="print-section-title">Monitoring Keterisian Laporan TW 4 Tahun 2026 (Rata-rata: ${overallComp}%)</div>
+          <table class="print-table">
+            <thead><tr><th>Bidang Urusan</th><th style="text-align:center;">Capaian</th><th style="text-align:center;">Anggaran</th><th style="text-align:center;">Masalah</th><th style="text-align:center;">Tahapan</th><th style="text-align:center;">Isi</th><th>Status Verifikasi</th></tr></thead>
+            <tbody>${compRows}</tbody>
+          </table>`;
+      }
+
+      if (selectedBidangIds.length > 0) {
+        const hasPrevSection = incKpi || incMainChart || incAnnual || incQuarterly || incComp;
+        selectedBidangIds.forEach((bid, idx) => {
+          const b = getBidangById(bid);
+          if (idx > 0 || hasPrevSection) html += `<div class="print-page-break"></div>`;
+          html += buildPrintHeader(`Lampiran Rincian Lengkap TW 4 Tahun 2026 — Bidang ${b.name}`) + buildSingleOpdPrintSection(bid);
+        });
+      }
+
+      document.getElementById('modal-public-pdf').classList.add('hidden');
+      triggerPrintHtml(html);
+    }
+
     function renderAdminView() {
       // Render OPD submissions viewer table
       renderAdminOpdTable();
@@ -3947,6 +4298,9 @@
     // 8. AUTH & MODALS
     // =========================================================================
     function openLoginModal() {
+      if (hasPendingLocalSave) {
+        flushSaveToCloud(pendingSaveSummary || 'Simpan perubahan sebelum ganti akun');
+      }
       document.getElementById('login-error').classList.add('hidden');
       document.getElementById('login-username').value = '';
       document.getElementById('login-password').value = '';
@@ -3975,6 +4329,9 @@
     }
 
     function handleLogout() {
+      if (hasPendingLocalSave) {
+        flushSaveToCloud(pendingSaveSummary || 'Simpan perubahan sebelum keluar');
+      }
       currentUser = null;
       showToast('Anda kembali ke Mode Penonton (Publik).', 'info');
       switchView('public');
@@ -4143,7 +4500,12 @@
       document.getElementById('wa-message-text').addEventListener('input', updateWaHref);
 
       // Inspektorat modal
-      document.getElementById('btn-close-verify').addEventListener('click', () => document.getElementById('modal-verify').classList.add('hidden'));
+      document.getElementById('btn-close-verify').addEventListener('click', () => {
+        if (hasPendingLocalSave) {
+          flushSaveToCloud(pendingSaveSummary || 'Pembaruan verifikasi Inspektorat');
+        }
+        document.getElementById('modal-verify').classList.add('hidden');
+      });
       document.getElementById('btn-verify-approve').addEventListener('click', () => submitVerification('terverifikasi'));
       document.getElementById('btn-verify-revise').addEventListener('click', () => submitVerification('revisi'));
 
@@ -4176,6 +4538,29 @@
       });
 
       // Admin OPD Detail Modal & Print PDF buttons
+      // Public Create PDF
+      document.getElementById('btn-public-open-pdf').addEventListener('click', openPublicPdfModal);
+      document.getElementById('btn-close-public-pdf').addEventListener('click', () => document.getElementById('modal-public-pdf').classList.add('hidden'));
+      document.getElementById('btn-cancel-public-pdf').addEventListener('click', () => document.getElementById('modal-public-pdf').classList.add('hidden'));
+      document.getElementById('btn-public-pdf-select-all').addEventListener('click', () => {
+        ['pub-pdf-kpi', 'pub-pdf-main-chart', 'pub-pdf-annual-table', 'pub-pdf-quarterly', 'pub-pdf-completeness', 'pub-pdf-opd-detail'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.checked = true;
+        });
+        document.querySelectorAll('.pub-pdf-bidang-cb').forEach(cb => { cb.checked = true; });
+        togglePublicPdfBidangList();
+      });
+      document.getElementById('btn-public-pdf-clear-all').addEventListener('click', () => {
+        ['pub-pdf-kpi', 'pub-pdf-main-chart', 'pub-pdf-annual-table', 'pub-pdf-quarterly', 'pub-pdf-completeness', 'pub-pdf-opd-detail'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.checked = false;
+        });
+        document.querySelectorAll('.pub-pdf-bidang-cb').forEach(cb => { cb.checked = false; });
+        togglePublicPdfBidangList();
+      });
+      document.getElementById('pub-pdf-opd-detail').addEventListener('change', togglePublicPdfBidangList);
+      document.getElementById('btn-public-pdf-generate').addEventListener('click', generatePublicPdf);
+
       document.getElementById('btn-admin-print-all').addEventListener('click', printAllOpdReport);
       document.getElementById('btn-opd-print-pdf').addEventListener('click', () => {
         if (currentUser && currentUser.role === 'opd') printSingleOpdReport(currentUser.bidangId);
