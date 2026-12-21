@@ -465,7 +465,7 @@
                 <span id="detailed-indeks-cat" class="px-3 py-1 rounded-full text-xs font-extrabold bg-rose-500/90 text-white">BELUM TUNTAS</span>
               </div>
               <p class="text-xs text-emerald-100/90 mt-1.5">
-                Isi hanya pada <strong>kolom berwarna putih</strong>. Target bersifat tetap (terkunci sesuai dokumen). Bobot: <strong>Penerima Layanan Dasar (80%)</strong> + <strong>Mutu Layanan Dasar (20%)</strong>.
+                Isi hanya pada <strong>kolom berwarna putih</strong>. Target dan Realisasi dapat diedit langsung oleh akun OPD. Bobot: <strong>Penerima Layanan Dasar (80%)</strong> + <strong>Mutu Layanan Dasar (20%)</strong>.
               </p>
             </div>
             <div class="flex items-center gap-2 shrink-0">
@@ -2076,12 +2076,12 @@
       const iv = report && report.itemVerifications && report.itemVerifications[type];
       const rec = iv ? iv[key] : null;
       if (!rec || rec.status === 'belum') {
-        return `<div class="mt-1"><span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold">Belum Diverifikasi Inspektorat</span></div>`;
+        return `<div class="mt-1"><span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold shadow-sm">Belum Diverifikasi Inspektorat</span></div>`;
       }
       if (rec.status === 'sesuai') {
-        return `<div class="mt-1 flex flex-wrap items-center gap-1.5"><span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-bold">✓ Terverifikasi (Sesuai)</span>${rec.note ? `<span class="text-[10px] text-emerald-800 italic">Catatan: ${rec.note}</span>` : ''}</div>`;
+        return `<div class="mt-1 flex flex-wrap items-center gap-1.5"><span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-600 text-white text-[10px] font-bold shadow-sm">✓ Terverifikasi (Sesuai)</span>${rec.note ? `<span class="text-[10px] text-blue-900 italic font-medium">Catatan: ${rec.note}</span>` : ''}</div>`;
       }
-      return `<div class="mt-1 flex flex-wrap items-center gap-1.5"><span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-200 text-[10px] font-bold">⚠ Perlu Revisi</span>${rec.note ? `<span class="text-[10px] text-rose-700 font-medium">Catatan: ${rec.note}</span>` : ''}</div>`;
+      return `<div class="mt-1 flex flex-wrap items-center gap-1.5"><span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-bold shadow-sm">⚠ Perlu Revisi</span>${rec.note ? `<span class="text-[10px] text-amber-900 font-semibold">Catatan: ${rec.note}</span>` : ''}</div>`;
     }
 
     function renderDetailedCapaian(bidangId) {
