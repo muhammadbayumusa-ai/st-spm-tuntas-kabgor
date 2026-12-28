@@ -796,11 +796,15 @@
           </div>
 
           <div class="bg-white rounded-2xl border border-slate-200/80 card-shadow p-5 space-y-3">
-            <h3 class="font-bold text-slate-900 text-base flex items-center gap-2 border-b border-slate-100 pb-3">
-              <i data-lucide="key-round" class="w-4 h-4 text-amber-600"></i>
-              Daftar Akun Resmi ST: SPM TUNTAS
-            </h3>
-            <div id="admin-accounts-list" class="space-y-1.5 text-xs max-h-64 overflow-y-auto pr-1"></div>
+            <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                <i data-lucide="key-round" class="w-4 h-4 text-amber-600"></i>
+                Kelola User &amp; Password Akun
+              </h3>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">Tersinkron Cloud</span>
+            </div>
+            <p class="text-[11px] text-slate-500 -mt-1">Klik <strong>Edit</strong> pada akun mana pun untuk mengubah username atau password. Perubahan otomatis tersimpan ke Google Sheets.</p>
+            <div id="admin-accounts-list" class="space-y-2 text-xs max-h-80 overflow-y-auto pr-1"></div>
           </div>
         </div>
       </div>
@@ -961,6 +965,49 @@
           </button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EDIT USER & PASSWORD (ADMIN) ==================== -->
+  <div id="modal-edit-account" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden fade-in">
+      <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 p-4 text-white flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-sm flex items-center gap-2">
+            <i data-lucide="user-cog" class="w-4 h-4 text-amber-400"></i>
+            Edit Username &amp; Password
+          </h3>
+          <p id="edit-acc-subtitle" class="text-[11px] text-slate-300 mt-0.5">Akun Sistem ST: SPM TUNTAS</p>
+        </div>
+        <button type="button" id="btn-close-edit-account" class="p-1 rounded-lg hover:bg-white/15 cursor-pointer text-slate-200" aria-label="Tutup">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="form-edit-account" class="p-5 space-y-4">
+        <input type="hidden" id="edit-acc-key" />
+        <div>
+          <label for="edit-acc-username" class="block text-xs font-semibold text-slate-700 mb-1">Username Baru *</label>
+          <input id="edit-acc-username" type="text" required autocomplete="off" placeholder="Contoh: opd_pendidikan" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <p class="text-[11px] text-slate-500 mt-1">Gunakan huruf, angka, garis bawah (_), atau tanda hubung (-) tanpa spasi.</p>
+        </div>
+        <div>
+          <label for="edit-acc-password" class="block text-xs font-semibold text-slate-700 mb-1">Password Baru *</label>
+          <div class="relative">
+            <input id="edit-acc-password" type="password" required minlength="6" autocomplete="new-password" placeholder="Minimal 6 karakter" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 pr-10 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <button type="button" id="btn-toggle-edit-pw" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-slate-700 cursor-pointer" aria-label="Tampilkan password">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+        <div id="edit-acc-error" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-medium text-rose-700"></div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" id="btn-cancel-edit-account" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 cursor-pointer">Batal</button>
+          <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-blue-700 hover:bg-blue-800 shadow-sm cursor-pointer">
+            <i data-lucide="save" class="w-3.5 h-3.5"></i>
+            Simpan Perubahan
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -1177,6 +1224,7 @@
 
     function createInitialState() {
       return {
+        accounts: ACCOUNTS.map(a => ({ ...a })),
         // Data Tahunan Historis (2021-2025) sesuai lampiran
         annualRecords: {
           2021: { total: 73.79, pendidikan: 88.78, kesehatan: 77.20, pu: 77.29, perkim: 31.25, trantib: 72.22, sosial: 96.00 },
@@ -4274,17 +4322,127 @@
         });
       });
 
-      // Accounts directory
-      document.getElementById('admin-accounts-list').innerHTML = ACCOUNTS.map(acc => `
-        <div class="flex items-center justify-between bg-slate-50 border border-slate-200/80 rounded-lg px-2.5 py-1.5">
-          <div>
-            <span class="font-bold text-slate-800">${acc.label}</span>
-            <span class="text-slate-500 ml-1">(${acc.username})</span>
+      // Accounts directory (Editable Username & Password by Admin)
+      const accs = ensureAccountsInState();
+      const accListEl = document.getElementById('admin-accounts-list');
+      accListEl.innerHTML = accs.map(acc => {
+        const key = getAccountKey(acc);
+        const maskedPw = '•'.repeat(Math.min(10, Math.max(6, String(acc.password || '').length)));
+        return `
+          <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2">
+            <div class="min-w-0">
+              <div class="font-bold text-slate-800 truncate">${acc.label}</div>
+              <div class="text-[11px] text-slate-500 font-mono truncate">User: <strong class="text-slate-700">${acc.username}</strong> • Pass: <span class="acc-pw-display" data-acc-pw-key="${key}" data-shown="0">${maskedPw}</span></div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-acc-toggle="${key}" class="btn-toggle-acc-pw p-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-500 cursor-pointer" title="Lihat/Sembunyikan password">
+                <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+              </button>
+              <button type="button" data-acc-edit="${key}" class="btn-edit-acc inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold cursor-pointer transition">
+                <i data-lucide="pencil" class="w-3 h-3"></i>
+                Edit
+              </button>
+            </div>
           </div>
-          <code class="text-[11px] bg-white border border-slate-200 px-1.5 py-0.5 rounded font-mono text-blue-800">${acc.password}</code>
-        </div>
-      `).join('');
+        `;
+      }).join('');
+
+      accListEl.querySelectorAll('.btn-toggle-acc-pw').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.accToggle;
+          const acc = ensureAccountsInState().find(a => getAccountKey(a) === key);
+          const span = accListEl.querySelector(`.acc-pw-display[data-acc-pw-key="${key}"]`);
+          if (!acc || !span) return;
+          const isShown = span.dataset.shown === '1';
+          if (isShown) {
+            span.textContent = '•'.repeat(Math.min(10, Math.max(6, String(acc.password || '').length)));
+            span.dataset.shown = '0';
+          } else {
+            span.textContent = acc.password;
+            span.dataset.shown = '1';
+          }
+        });
+      });
+
+      accListEl.querySelectorAll('.btn-edit-acc').forEach(btn => {
+        btn.addEventListener('click', () => openEditAccountModal(btn.dataset.accEdit));
+      });
       lucide.createIcons();
+    }
+
+    function getAccountKey(acc) {
+      return acc.role === 'opd' ? `opd_${acc.bidangId}` : acc.role;
+    }
+
+    function ensureAccountsInState() {
+      if (!Array.isArray(state.accounts) || state.accounts.length === 0) {
+        state.accounts = ACCOUNTS.map(a => ({ ...a }));
+      }
+      // Ensure every required system account exists (safe for older cloud states)
+      ACCOUNTS.forEach(def => {
+        const defKey = getAccountKey(def);
+        if (!state.accounts.some(a => getAccountKey(a) === defKey)) {
+          state.accounts.push({ ...def });
+        }
+      });
+      return state.accounts;
+    }
+
+    function openEditAccountModal(accKey) {
+      const acc = ensureAccountsInState().find(a => getAccountKey(a) === accKey);
+      if (!acc) return;
+      document.getElementById('edit-acc-key').value = accKey;
+      document.getElementById('edit-acc-subtitle').textContent = `${acc.label} (${acc.role.toUpperCase()})`;
+      document.getElementById('edit-acc-username').value = acc.username;
+      const pwInp = document.getElementById('edit-acc-password');
+      pwInp.value = acc.password;
+      pwInp.type = 'password';
+      document.getElementById('edit-acc-error').classList.add('hidden');
+      document.getElementById('modal-edit-account').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function handleSaveEditAccount(e) {
+      e.preventDefault();
+      const accKey = document.getElementById('edit-acc-key').value;
+      const newUsername = document.getElementById('edit-acc-username').value.trim();
+      const newPassword = document.getElementById('edit-acc-password').value;
+      const errEl = document.getElementById('edit-acc-error');
+
+      if (!/^[a-zA-Z0-9._-]{3,40}$/.test(newUsername)) {
+        errEl.textContent = 'Username harus 3–40 karakter (huruf, angka, titik, garis bawah, atau tanda hubung tanpa spasi).';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (!newPassword || newPassword.length < 6) {
+        errEl.textContent = 'Password baru minimal 6 karakter.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const accs = ensureAccountsInState();
+      const duplicate = accs.find(a => getAccountKey(a) !== accKey && a.username.toLowerCase() === newUsername.toLowerCase());
+      if (duplicate) {
+        errEl.textContent = `Username "${newUsername}" sudah dipakai oleh akun ${duplicate.label}.`;
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const target = accs.find(a => getAccountKey(a) === accKey);
+      if (!target) return;
+      target.username = newUsername;
+      target.password = newPassword;
+
+      // Sync active session header if Admin edited their own account
+      if (currentUser && getAccountKey(currentUser) === accKey) {
+        currentUser = { ...target };
+        updateHeaderAndNav();
+      }
+
+      flushSaveToCloud(`Pembaruan akun ${target.label} oleh Admin`);
+      document.getElementById('modal-edit-account').classList.add('hidden');
+      renderAdminView();
+      showToast(`Username & password akun ${target.label} berhasil diperbarui & sedang disinkronkan.`, 'success');
     }
 
     function updateAdminTotalPreview() {
@@ -4313,7 +4471,7 @@
       e.preventDefault();
       const u = document.getElementById('login-username').value.trim();
       const p = document.getElementById('login-password').value;
-      const found = ACCOUNTS.find(a => a.username === u && a.password === p);
+      const found = ensureAccountsInState().find(a => a.username === u && a.password === p);
       const errEl = document.getElementById('login-error');
 
       if (!found) {
@@ -4575,6 +4733,15 @@
       });
       document.getElementById('btn-close-admin-detail').addEventListener('click', () => document.getElementById('modal-admin-opd-detail').classList.add('hidden'));
       document.getElementById('btn-close-admin-detail-footer').addEventListener('click', () => document.getElementById('modal-admin-opd-detail').classList.add('hidden'));
+
+      // Admin edit account modal
+      document.getElementById('btn-close-edit-account').addEventListener('click', () => document.getElementById('modal-edit-account').classList.add('hidden'));
+      document.getElementById('btn-cancel-edit-account').addEventListener('click', () => document.getElementById('modal-edit-account').classList.add('hidden'));
+      document.getElementById('btn-toggle-edit-pw').addEventListener('click', () => {
+        const inp = document.getElementById('edit-acc-password');
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+      });
+      document.getElementById('form-edit-account').addEventListener('submit', handleSaveEditAccount);
 
       // Reset modal
       document.getElementById('btn-reset-demo').addEventListener('click', () => document.getElementById('modal-reset').classList.remove('hidden'));
