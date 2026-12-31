@@ -2284,6 +2284,12 @@
         const pill = (ok, text) => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium ${ok ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500'}">
           <i data-lucide="${ok ? 'check' : 'minus'}" class="w-2.5 h-2.5"></i>${text}
         </span>`;
+        const capDetail = comp.capaianDetail || { weight: comp.hasCapaian ? 25 : 0, filled: 0, total: 0, isComplete: comp.hasCapaian };
+        const capPill = capDetail.isComplete
+          ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200" title="${capDetail.filled}/${capDetail.total} item & dokumen terpenuhi"><i data-lucide="check" class="w-2.5 h-2.5"></i>Capaian (25%)</span>`
+          : capDetail.weight > 0
+            ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-amber-50 text-amber-700 border border-amber-200" title="${capDetail.filled}/${capDetail.total} item & dokumen terpenuhi (belum lengkap)"><i data-lucide="alert-circle" class="w-2.5 h-2.5"></i>Capaian (${capDetail.weight}% • ${capDetail.filled}/${capDetail.total})</span>`
+            : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-slate-100 text-slate-500" title="0/${capDetail.total} item & dokumen terpenuhi"><i data-lucide="minus" class="w-2.5 h-2.5"></i>Capaian (0%)</span>`;
 
         return `
           <div class="rounded-2xl border border-slate-200 p-4 hover:border-blue-300 transition bg-slate-50/40 flex flex-col justify-between gap-3">
@@ -2299,7 +2305,7 @@
                 <div class="${barColor} h-2 rounded-full transition-all duration-500" style="width:${comp.pct}%"></div>
               </div>
               <div class="mt-3 flex flex-wrap gap-1.5">
-                ${pill(comp.hasCapaian, 'Capaian')}
+                ${capPill}
                 ${pill(comp.hasAnggaran, 'Anggaran')}
                 ${pill(comp.hasPermasalahan, 'Permasalahan')}
                 ${pill(comp.hasFormTahapan, 'Form Tahapan')}
